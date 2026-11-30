@@ -7,6 +7,7 @@ import { ElevationSlider } from './components/ElevationSlider';
 import { AnalyticsService } from './services/analytics';
 import matrixImg from './img/matrix.png';
 import { WasmLoader } from './services/WasmLoader';
+import { applyStaticTranslations, getPreference, isPreference, onLanguageChange, setPreference } from './i18n';
 
 const initApp = async () => {
   AnalyticsService.initialize();
@@ -17,6 +18,41 @@ const initApp = async () => {
     .catch(err => console.error('WasmLoader failed in main.ts:', err));
 
   const mapComponent = new MapComponent('map');
+
+  // i18n: translate the static markup, wire the manual language switch
+  applyStaticTranslations();
+  const languageFab = document.getElementById('toggle-language');
+  const languageMenu = document.getElementById('language-menu');
+  if (languageFab && languageMenu) {
+    const options = languageMenu.querySelectorAll<HTMLElement>('[data-lang-pref]');
+    const markSelected = () => options.forEach(o =>
+      o.setAttribute('aria-checked', String(o.dataset.langPref === getPreference())));
+    const setMenuOpen = (open: boolean) => {
+      languageMenu.classList.toggle('hidden', !open);
+      languageFab.setAttribute('aria-expanded', String(open));
+    };
+    markSelected();
+
+    languageFab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenuOpen(languageMenu.classList.contains('hidden'));
+    });
+    options.forEach(o => o.addEventListener('click', () => {
+      const pref = o.dataset.langPref;
+      if (isPreference(pref)) setPreference(pref);
+      markSelected();
+      setMenuOpen(false);
+    }));
+    document.addEventListener('click', (e) => {
+      if (!languageMenu.contains(e.target as Node)) setMenuOpen(false);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenuOpen(false); });
+  }
+  onLanguageChange(() => {
+    applyStaticTranslations();
+    // Bulletin text comes from the server in the selected language
+    mapComponent.reloadData();
+  });
 
   // Apply UI colors from config
   document.documentElement.style.setProperty('--primary-btn-color', config.UI_COLORS.PRIMARY_BUTTON);

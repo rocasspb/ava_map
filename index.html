@@ -20,28 +20,37 @@
       <div class="mode-grid sidebar-mode-grid">
         <button class="mode-card sidebar-card" data-mode="bulletin">
           <span class="material-symbols-outlined mode-icon">nearby</span>
-          <span class="mode-name">Bulletin</span>
+          <span class="mode-name" data-i18n="mode.bulletin">Bulletin</span>
         </button>
         <button class="mode-card sidebar-card" data-mode="risk">
           <span class="material-symbols-outlined mode-icon">landscape</span>
-          <span class="mode-name">Risk</span>
+          <span class="mode-name" data-i18n="mode.risk">Risk</span>
         </button>
         <button class="mode-card sidebar-card" data-mode="custom">
           <span class="material-symbols-outlined mode-icon">tune</span>
-          <span class="mode-name">Custom</span>
+          <span class="mode-name" data-i18n="mode.custom">Custom</span>
         </button>
         <button class="mode-card sidebar-card" data-mode="clean">
           <span class="material-symbols-outlined mode-icon">visibility_off</span>
-          <span class="mode-name">Clean</span>
+          <span class="mode-name" data-i18n="mode.clean">Clean</span>
         </button>
       </div>
       <div id="risk-controls" class="hidden">
-        <p class="risk-description">
+        <p class="risk-description" data-i18n="risk.description">
           Risky terrain is highlighted based on the matrix below. Danger level is taken from the avalanche problems,
-          listed in the regional bulletin, factoring the elevation and aspect(favorable aspects reduce the risk by 1
+          listed in the regional bulletin, factoring the elevation and aspect (favorable aspects reduce the risk by 1
           point).
         </p>
-        <img id="risk-matrix-img" alt="Risk Matrix" />
+        <!-- matrix.png has English column labels baked in: crop them off and render translated HTML labels instead -->
+        <div class="risk-matrix">
+          <div class="risk-matrix-crop"><img id="risk-matrix-img" data-i18n-attr="alt:risk.matrixAlt" alt="Risk Matrix" /></div>
+          <div class="risk-matrix-labels">
+            <span data-i18n="danger.low">Low</span>
+            <span data-i18n="danger.moderate">Moderate</span>
+            <span data-i18n="danger.considerable">Considerable</span>
+            <span data-i18n="danger.high">High</span>
+          </div>
+        </div>
       </div>
       <div id="custom-controls" class="hidden">
         <div id="elevation-slider"></div>
@@ -56,6 +65,15 @@
 
       </div>
     </div>
+    <div id="language-menu" class="language-menu hidden" role="menu">
+      <button type="button" role="menuitemradio" data-lang-pref="system" data-i18n="language.system">System</button>
+      <button type="button" role="menuitemradio" data-lang-pref="en" data-i18n="language.en">English</button>
+      <button type="button" role="menuitemradio" data-lang-pref="de" data-i18n="language.de">Deutsch</button>
+    </div>
+    <button id="toggle-language" class="floating-btn" aria-haspopup="menu" aria-expanded="false"
+      data-i18n-attr="aria-label:language.label" aria-label="Language">
+      <span class="material-symbols-outlined" style="font-size: 20px;">translate</span>
+    </button>
     <button id="toggle-layers" class="floating-btn">
       <span class="material-symbols-outlined" style="font-size: 20px;">layers</span>
     </button>
@@ -64,16 +82,16 @@
       <span class="material-symbols-outlined">nearby</span>
     </button>
     <a id="help-btn" class="floating-btn" href="https://github.com/rocasspb/ava_map" target="_blank"
-      aria-label="Help">?</a>
+      data-i18n-attr="aria-label:help.label" aria-label="Help">?</a>
 
     <div id="disclaimer-modal" class="modal-overlay hidden">
       <div class="modal-content">
-        <h2>Disclaimer</h2>
-        <p>This tool is for informational purposes only. It does not replace official avalanche bulletins or
+        <h2 data-i18n="disclaimer.title">Disclaimer</h2>
+        <p data-i18n="disclaimer.body">This tool is for informational purposes only. It does not replace official avalanche bulletins or
           professional
           danger assessments. You are solely responsible for your safety; entering the backcountry involves significant
           risk.</p>
-        <button id="disclaimer-accept-btn" class="primary-btn">I Understand</button>
+        <button id="disclaimer-accept-btn" class="primary-btn" data-i18n="disclaimer.accept">I Understand</button>
       </div>
     </div>
   </div>

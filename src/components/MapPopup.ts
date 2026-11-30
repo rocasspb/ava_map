@@ -1,5 +1,6 @@
 import * as maptiler from '@maptiler/sdk';
-import { getDangerIcon, getProblemIcon, getProblemLabel } from '../utils/icons';
+import { getDangerIcon, getProblemIcon, getProblemLabel, getDangerLabel, getFrequencyLabel } from '../utils/icons';
+import { t, aspectLabel } from '../i18n';
 import { createAspectSVG } from '../utils/AspectGraphics';
 import {DANGER_LEVEL_VALUES} from "../config.ts";
 
@@ -35,46 +36,47 @@ export class MapPopup {
         let html = `<div style="font-family: sans-serif; max-height: 400px; overflow-y: auto; padding-right: 5px;">`;
 
         if (regionId) {
-            html += `<h3 style="margin: 0 0 4px 0;">Region: ${regionId}</h3>`;
+            html += `<h3 style="margin: 0 0 4px 0;">${t('popup.region')}: ${regionId}</h3>`;
         }
 
         if (pointElevation != null || pointSlope != null || pointAspect != null) {
             html += `<div style="margin-bottom: 8px; font-size: 0.9em; background: #f5f5f5; padding: 5px; border-radius: 4px; display: flex; justify-content: space-around;">`;
             
             if (pointElevation != null) {
-                html += `<div><strong>Elev:</strong> ${Math.round(pointElevation)}m</div>`;
+                html += `<div><strong>${t('popup.elev')}:</strong> ${Math.round(pointElevation)}m</div>`;
             }
             if (pointSlope != null) {
-                html += `<div><strong>Slope:</strong> ${Math.round(pointSlope)}°</div>`;
+                html += `<div><strong>${t('popup.slope')}:</strong> ${Math.round(pointSlope)}°</div>`;
             }
             if (pointAspect != null) {
-                html += `<div><strong>Aspect:</strong> ${pointAspect}</div>`;
+                html += `<div><strong>${t('popup.aspect')}:</strong> ${aspectLabel(pointAspect)}</div>`;
             }
             html += `</div>`;
         }
 
         if (dangerRatings && Array.isArray(dangerRatings) && dangerRatings.length > 0) {
-            html += `<div style="margin-bottom: 8px;"><strong>Danger Ratings:</strong>`;
+            html += `<div style="margin-bottom: 8px;"><strong>${t('popup.dangerRatings')}:</strong>`;
             dangerRatings
                 .sort((a, b) => DANGER_LEVEL_VALUES[b.mainValue] - DANGER_LEVEL_VALUES[a.mainValue])
                 .forEach((rating: any) => {
 
                     const level = rating.mainValue;
+                    const levelLabel = getDangerLabel(level);
                     const icon = getDangerIcon(level);
 
                     html += `<div style="display: flex; align-items: center; margin-top: 4px; border-bottom: 1px solid #eee; padding-bottom: 4px;">`;
 
                     if (icon) {
-                        html += `<img src="${icon}" alt="${level}" style="height: 30px; margin-right: 8px;">`;
+                        html += `<img src="${icon}" alt="${levelLabel}" style="height: 30px; margin-right: 8px;">`;
                     }
 
                     html += `<div>`;
-                    html += `<div><strong>Level: ${level}</strong></div>`;
+                    html += `<div><strong>${t('popup.level')}: ${levelLabel}</strong></div>`;
 
                     if (rating.elevation) {
                         const elevText = this.formatElevationRange(rating.elevation);
                         if (elevText) {
-                            html += `<div style="font-size: 0.85em;">Elevation: ${elevText}</div>`;
+                            html += `<div style="font-size: 0.85em;">${t('popup.elevation')}: ${elevText}</div>`;
                         }
                     }
 
@@ -89,9 +91,9 @@ export class MapPopup {
             const dangerIcon = getDangerIcon(danger);
             html += `<div style="display: flex; align-items: center; margin-bottom: 4px;">`;
             if (dangerIcon) {
-                html += `<img src="${dangerIcon}" alt="${danger}" style="height: 40px; margin-right: 10px;">`;
+                html += `<img src="${dangerIcon}" alt="${getDangerLabel(danger)}" style="height: 40px; margin-right: 10px;">`;
             }
-            html += `<strong>Danger Level: ${danger}</strong></div>`;
+            html += `<strong>${t('popup.dangerLevel')}: ${getDangerLabel(danger)}</strong></div>`;
         }
 
 
@@ -103,7 +105,7 @@ export class MapPopup {
                 }
 
                 if (Array.isArray(problems) && problems.length > 0) {
-                    html += `<div style="margin-top: 4px;"><strong>Avalanche Problems:</strong><ul style="padding-left: 20px; margin: 2px 0; list-style-type: none;">`;
+                    html += `<div style="margin-top: 4px;"><strong>${t('popup.problems')}:</strong><ul style="padding-left: 20px; margin: 2px 0; list-style-type: none;">`;
                     problems.forEach((p: any) => {
                         const problemIcon = getProblemIcon(p.problemType);
                         const problemLabel = getProblemLabel(p.problemType);
@@ -129,19 +131,19 @@ export class MapPopup {
                             let elevText = this.formatElevationRange(p.elevation);
 
                             if (elevText) {
-                                html += `<div>Elevation: ${elevText}</div>`;
+                                html += `<div>${t('popup.elevation')}: ${elevText}</div>`;
                             }
                         }
 
 
                         // Frequency
                         if (p.frequency) {
-                            html += `<div>Frequency: ${p.frequency}</div>`;
+                            html += `<div>${t('popup.frequency')}: ${getFrequencyLabel(p.frequency)}</div>`;
                         }
 
                         // Size
                         if (p.avalancheSize) {
-                            html += `<div>Size: ${p.avalancheSize}</div>`;
+                            html += `<div>${t('popup.size')}: ${p.avalancheSize}</div>`;
                         }
 
                         html += `</div></div></li>`;
@@ -164,7 +166,9 @@ export class MapPopup {
     }
     private formatElevationRange(elevation: { lowerBound?: string, upperBound?: string }): string {
         const formatVal = (val: string) => {
-            return /^\d+$/.test(val) ? `${val}m` : val;
+            if (/^\d+$/.test(val)) return `${val}m`;
+            // "treeline" is a data keyword; show its localized name
+            return val.toLowerCase() === 'treeline' ? t('elevation.treeline') : val;
         };
 
         if (elevation.lowerBound && elevation.upperBound) {

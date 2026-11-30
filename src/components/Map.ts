@@ -4,6 +4,7 @@ import type { CaamlData } from '../types/avalanche';
 import { createGenerationRules } from '../utils/data-processing';
 import * as config from '../config';
 import { ApiService } from '../services/api';
+import { getLanguage } from '../i18n';
 
 import { MapPopup } from './MapPopup';
 
@@ -32,6 +33,7 @@ export class MapComponent {
     private customAspects: string[] = [];
     private customMinSlope: number = config.DEFAULT_CUSTOM_MIN_SLOPE;
     private isGenerating: boolean = false;
+    private fetchRequestId = 0;
 
     public getMode(): config.VisualizationMode {
         return this.currentMode;
@@ -124,13 +126,23 @@ export class MapComponent {
         });
     }
 
+    /** Re-fetches bulletins, e.g. after the language changed. */
+    async reloadData() {
+        await this.fetchData();
+    }
+
     private async fetchData() {
         console.log('Fetching avalanche data...');
+        const requestId = ++this.fetchRequestId;
+        const language = getLanguage();
         try {
             const [avalancheData, regionsGeoJSON] = await Promise.all([
-                ApiService.getAvalancheData(),
+                ApiService.getAvalancheData(language),
                 ApiService.getRegionsGeoJSON()
             ]);
+
+            // A newer request (e.g. another language switch) superseded this one: drop the stale result.
+            if (requestId !== this.fetchRequestId) return;
 
             console.log('Avalanche Data:', avalancheData);
             console.log('Regions GeoJSON:', regionsGeoJSON);

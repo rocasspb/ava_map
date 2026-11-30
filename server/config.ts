@@ -1,14 +1,23 @@
-export const AVALANCHE_DATA_URLS = [
-    'https://static.avalanche.report/bulletins/latest/EUREGIO_en_CAAMLv6.json',
-    'https://static.lawinen-warnung.eu/bulletins/latest/AT-05_en_CAAMLv6.json',
-    'https://static.lawinen-warnung.eu/bulletins/latest/AT-08_en_CAAMLv6.json',
-    'https://static.lawinen-warnung.eu/bulletins/latest/DE-BY_en_CAAMLv6.json',
-    'https://aws.slf.ch/api/bulletin/caaml/en/json',
-    'https://bollettini.aineva.it/albina_files/latest/IT-21_en_CAAMLv6.json',
-    'https://bollettini.aineva.it/albina_files/latest/IT-23_en_CAAMLv6.json',
-    'https://bollettini.aineva.it/albina_files/latest/IT-25_en_CAAMLv6.json',
-    'https://bollettini.aineva.it/albina_files/latest/IT-34_en_CAAMLv6.json',
-    'https://bollettini.aineva.it/albina_files/latest/IT-57_en_CAAMLv6.json',
+export const SUPPORTED_LANGUAGES = ['en', 'de'] as const;
+export type Language = typeof SUPPORTED_LANGUAGES[number];
+export const DEFAULT_LANGUAGE: Language = 'en';
+
+export function isSupportedLanguage(value: unknown): value is Language {
+    return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
+}
+
+/** Bulletin sources, one URL builder per source. Only the text language differs; CAAML codes stay English. */
+export const AVALANCHE_DATA_SOURCES: ReadonlyArray<(lang: Language) => string> = [
+    lang => `https://static.avalanche.report/bulletins/latest/EUREGIO_${lang}_CAAMLv6.json`,
+    lang => `https://static.lawinen-warnung.eu/bulletins/latest/AT-05_${lang}_CAAMLv6.json`,
+    lang => `https://static.lawinen-warnung.eu/bulletins/latest/AT-08_${lang}_CAAMLv6.json`,
+    lang => `https://static.lawinen-warnung.eu/bulletins/latest/DE-BY_${lang}_CAAMLv6.json`,
+    lang => `https://aws.slf.ch/api/bulletin/caaml/${lang}/json`,
+    lang => `https://bollettini.aineva.it/albina_files/latest/IT-21_${lang}_CAAMLv6.json`,
+    lang => `https://bollettini.aineva.it/albina_files/latest/IT-23_${lang}_CAAMLv6.json`,
+    lang => `https://bollettini.aineva.it/albina_files/latest/IT-25_${lang}_CAAMLv6.json`,
+    lang => `https://bollettini.aineva.it/albina_files/latest/IT-34_${lang}_CAAMLv6.json`,
+    lang => `https://bollettini.aineva.it/albina_files/latest/IT-57_${lang}_CAAMLv6.json`,
 ];
 
 export const REGION_GEOJSON_URLS = [

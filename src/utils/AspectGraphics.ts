@@ -1,4 +1,5 @@
 import * as config from '../config';
+import { aspectLabel } from '../i18n';
 
 export interface AspectSvgOptions {
     size?: number;
@@ -70,7 +71,7 @@ export function createAspectSVG(selectedAspects: Set<string>, options: AspectSvg
 
         // Add tooltip title
         const title = document.createElementNS(svgNS, "title");
-        title.textContent = aspect;
+        title.textContent = aspectLabel(aspect);
         path.appendChild(title);
 
         svg.appendChild(path);
@@ -89,7 +90,7 @@ export function createAspectSVG(selectedAspects: Set<string>, options: AspectSvg
         text.setAttribute("dominant-baseline", "middle");
         text.setAttribute("class", "aspect-label");
         text.style.pointerEvents = "none"; // Let clicks pass through to path
-        text.textContent = aspect;
+        text.textContent = aspectLabel(aspect);
         // Scale font size based on overall size, roughly
         text.style.fontSize = `${size * 0.08}px`; // ~10px for 200 size
 
