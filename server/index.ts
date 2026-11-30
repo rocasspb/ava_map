@@ -13,9 +13,9 @@ const PORT = 3000;
 app.use(cors());
 app.use(express.json());
 
-app.get('/api/avalanche-data', async (_req, res) => {
+app.get('/api/avalanche-data', async (req, res) => {
     try {
-        const data = await dataService.getAvalancheData();
+        const data = await dataService.getAvalancheData(req.query.lang);
         res.json(data);
     } catch (error) {
         res.status(500).json({ error: 'Failed to fetch avalanche data' });

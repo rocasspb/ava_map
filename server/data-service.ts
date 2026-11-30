@@ -1,5 +1,8 @@
 import axios from 'axios';
-import { AVALANCHE_DATA_URLS, REGION_GEOJSON_URLS, REFRESH_INTERVAL_MS } from './config';
+import {
+    AVALANCHE_DATA_SOURCES, REGION_GEOJSON_URLS, REFRESH_INTERVAL_MS,
+    SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, isSupportedLanguage, type Language
+} from './config';
 import type { CaamlData } from '../src/types/avalanche';
 
 interface Cache<T> {
@@ -7,19 +10,26 @@ interface Cache<T> {
     lastFetchTime: number;
 }
 
-class DataService {
-    private avalancheCache: Cache<CaamlData> = { data: null, lastFetchTime: 0 };
+export class DataService {
+    private avalancheCaches = new Map<Language, Cache<CaamlData>>();
     private regionsCache: Cache<any> = { data: null, lastFetchTime: 0 };
 
-    async getAvalancheData(): Promise<CaamlData> {
-        if (this.shouldRefresh(this.avalancheCache)) {
-            console.log('Refreshing avalanche data...');
-            await this.refreshAvalancheData();
+    /** Unsupported or missing languages fall back to the default language. */
+    resolveLanguage(lang?: unknown): Language {
+        return isSupportedLanguage(lang) ? lang : DEFAULT_LANGUAGE;
+    }
+
+    async getAvalancheData(lang?: unknown): Promise<CaamlData> {
+        const language = this.resolveLanguage(lang);
+        if (this.shouldRefresh(this.avalancheCaches.get(language))) {
+            console.log(`Refreshing avalanche data (${language})...`);
+            await this.refreshAvalancheData(language);
         }
-        if (!this.avalancheCache.data) {
+        const data = this.avalancheCaches.get(language)?.data;
+        if (!data) {
             throw new Error('No avalanche data available');
         }
-        return this.avalancheCache.data;
+        return data;
     }
 
     async getRegions(): Promise<any> {
@@ -33,8 +43,8 @@ class DataService {
         return this.regionsCache.data;
     }
 
-    private shouldRefresh(cache: Cache<any>): boolean {
-        return !cache.data || (Date.now() - cache.lastFetchTime > REFRESH_INTERVAL_MS);
+    private shouldRefresh(cache: Cache<any> | undefined): boolean {
+        return !cache || !cache.data || (Date.now() - cache.lastFetchTime > REFRESH_INTERVAL_MS);
     }
 
     private async fetchFrenchBulletin() {
@@ -58,10 +68,21 @@ class DataService {
         throw new Error('French bulletin not available');
     }
 
-    private async refreshAvalancheData() {
+    /** Fetches one source in the requested language, falling back to English if that fails. */
+    private async fetchSource(buildUrl: (lang: Language) => string, lang: Language) {
+        try {
+            return await axios.get<CaamlData>(buildUrl(lang));
+        } catch (error) {
+            if (lang === DEFAULT_LANGUAGE) throw error;
+            console.warn(`Source unavailable in "${lang}", falling back to "${DEFAULT_LANGUAGE}": ${buildUrl(lang)}`);
+            return await axios.get<CaamlData>(buildUrl(DEFAULT_LANGUAGE));
+        }
+    }
+
+    async refreshAvalancheData(lang: Language = DEFAULT_LANGUAGE) {
         try {
             const requests = [
-                ...AVALANCHE_DATA_URLS.map(url => axios.get<CaamlData>(url)),
+                ...AVALANCHE_DATA_SOURCES.map(build => this.fetchSource(build, lang)),
                 this.fetchFrenchBulletin()
             ];
             const results = await Promise.allSettled(requests);
@@ -81,13 +102,10 @@ class DataService {
                 }
             }
 
-            this.avalancheCache = {
-                data: mergedData,
-                lastFetchTime: Date.now()
-            };
-            console.log('Avalanche data refreshed.');
+            this.avalancheCaches.set(lang, { data: mergedData, lastFetchTime: Date.now() });
+            console.log(`Avalanche data refreshed (${lang}).`);
         } catch (error) {
-            console.error('Error refreshing avalanche data:', error);
+            console.error(`Error refreshing avalanche data (${lang}):`, error);
             throw error;
         }
     }
@@ -117,7 +135,7 @@ class DataService {
     async initialize() {
         console.log('Initializing data service...');
         await Promise.all([
-            this.refreshAvalancheData(),
+            ...SUPPORTED_LANGUAGES.map(lang => this.refreshAvalancheData(lang)),
             this.refreshRegions()
         ]).catch(err => console.error('Initialization failed (will retry on request):', err));
     }

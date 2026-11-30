@@ -1,3 +1,4 @@
+import { applyStaticTranslations, onLanguageChange } from '../i18n';
 
 export class ElevationSlider {
     private container: HTMLElement;
@@ -24,6 +25,7 @@ export class ElevationSlider {
         this.initDOM();
         this.updateVisuals();
         this.addEventListeners();
+        onLanguageChange(() => applyStaticTranslations(this.container));
     }
 
     public setOnChange(callback: (min: number, max: number) => void) {
@@ -48,7 +50,7 @@ export class ElevationSlider {
         const header = document.createElement('div');
         header.className = 'elevation-header';
         header.innerHTML = `
-            <span class="popup-title">Elevation Band</span>
+            <span class="popup-title" data-i18n="elevation.band"></span>
             <div class="elevation-values">
                 <span id="elev-min-display">${this.minSelect}m</span> - <span id="elev-max-display">${this.maxSelect}m</span>
             </div>
@@ -99,6 +101,7 @@ export class ElevationSlider {
 
         wrapper.appendChild(labels);
         this.container.appendChild(wrapper);
+        applyStaticTranslations(this.container);
     }
 
     private positionToValue(clientX: number, rect: DOMRect): number {

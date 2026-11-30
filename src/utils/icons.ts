@@ -1,3 +1,5 @@
+import { tOptional, normalizeCode } from '../i18n';
+
 import danger1 from '../img/Icon-Avalanche-Danger-Level-Dry-Snow-1-EAWS.png';
 import danger2 from '../img/Icon-Avalanche-Danger-Level-Dry-Snow-2-EAWS.png';
 import danger3 from '../img/Icon-Avalanche-Danger-Level-Dry-Snow-3-EAWS.png';
@@ -40,23 +42,6 @@ export const PROBLEM_ICONS: Record<string, string> = {
     'no distinct avalanche problem': problemNoDistinct
 };
 
-export const PROBLEM_LABELS: Record<string, string> = {
-    'new_snow': 'New Snow',
-    'wind_slab': 'Wind Slab',
-    'persistent_weak_layers': 'Persistent Weak Layers',
-    'gliding_snow': 'Gliding Snow',
-    'wet_snow': 'Wet Snow',
-    'cornices': 'Cornices',
-    'no_distinct_avalanche_problem': 'No Distinct Avalanche Problem',
-    // Fallbacks
-    'new snow': 'New Snow',
-    'wind slab': 'Wind Slab',
-    'persistent weak layers': 'Persistent Weak Layers',
-    'gliding snow': 'Gliding Snow',
-    'wet snow': 'Wet Snow',
-    'no distinct avalanche problem': 'No Distinct Avalanche Problem'
-};
-
 export function getDangerIcon(level: string): string {
     const key = level.toLowerCase().replace(' ', '_');
     return DANGER_ICONS[key] || DANGER_ICONS['no_rating'];
@@ -71,10 +56,22 @@ export function getProblemIcon(problemType: string): string {
     return PROBLEM_ICONS[keyUnderscore] || '';
 }
 
-export function getProblemLabel(problemType: string): string {
-    const key = problemType.toLowerCase();
-    if (PROBLEM_LABELS[key]) return PROBLEM_LABELS[key];
+/** Replaces underscores with spaces and capitalizes words, for codes that have no translation. */
+function humanize(code: string): string {
+    return code.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
 
-    // Fallback: replace underscores with spaces and capitalize words
-    return problemType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+/** Localized problem name; the code ("wind_slab" / "Wind Slab") is only a lookup key. */
+export function getProblemLabel(problemType: string): string {
+    return tOptional(`problem.${normalizeCode(problemType)}`) ?? humanize(problemType);
+}
+
+/** Localized danger level name for a code such as "very_high". */
+export function getDangerLabel(level: string): string {
+    return tOptional(`danger.${normalizeCode(level)}`) ?? humanize(level);
+}
+
+/** Localized avalanche frequency ("few", "some", "many"); unknown values are shown as received. */
+export function getFrequencyLabel(frequency: string): string {
+    return tOptional(`frequency.${normalizeCode(frequency)}`) ?? frequency;
 }

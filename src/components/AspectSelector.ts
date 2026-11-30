@@ -1,5 +1,6 @@
 import * as config from '../config';
 import { createAspectSVG } from '../utils/AspectGraphics';
+import { t, aspectLabel, onLanguageChange } from '../i18n';
 
 export class AspectSelector {
     private container: HTMLElement;
@@ -13,6 +14,8 @@ export class AspectSelector {
         this.container = el;
         this.selectedAspects = new Set(initialAspects.length > 0 ? initialAspects : config.ASPECT_DIRECTIONS);
         this.render();
+        // Rebuild labels on language change; the selection (aspect codes) is preserved.
+        onLanguageChange(() => this.render());
     }
 
     public setOnChange(callback: (selected: string[]) => void) {
@@ -49,9 +52,9 @@ export class AspectSelector {
         const display = this.container.querySelector('#aspect-display');
         if (display) {
             const count = this.selectedAspects.size;
-            if (count === 0) display.textContent = 'None';
-            else if (count === config.ASPECT_DIRECTIONS.length) display.textContent = 'All';
-            else display.textContent = this.getSelectedAspects().join(', ');
+            if (count === 0) display.textContent = t('aspect.none');
+            else if (count === config.ASPECT_DIRECTIONS.length) display.textContent = t('aspect.all');
+            else display.textContent = this.getSelectedAspects().map(aspectLabel).join(', ');
         }
     }
 
@@ -63,9 +66,9 @@ export class AspectSelector {
         const header = document.createElement('div');
         header.className = 'aspect-header';
         header.innerHTML = `
-            <span class="popup-title">Aspects</span>
+            <span class="popup-title">${t('aspect.title')}</span>
             <div class="aspect-values">
-                <span id="aspect-display">All</span>
+                <span id="aspect-display"></span>
             </div>
         `;
         this.container.appendChild(header);

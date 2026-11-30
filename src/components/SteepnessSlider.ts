@@ -1,4 +1,5 @@
 import * as config from '../config';
+import { applyStaticTranslations, onLanguageChange } from '../i18n';
 
 export class SteepnessSlider {
     private container: HTMLElement;
@@ -17,6 +18,7 @@ export class SteepnessSlider {
         this.initDOM();
         this.updateVisuals();
         this.addEventListeners();
+        onLanguageChange(() => applyStaticTranslations(this.container));
     }
 
     public setOnChange(callback: (value: number) => void) {
@@ -34,7 +36,7 @@ export class SteepnessSlider {
         // Header
         const header = document.createElement('div');
         header.style.marginBottom = '10px';
-        header.innerHTML = `<span class="popup-title">Min Slope Steepness</span>`;
+        header.innerHTML = `<span class="popup-title" data-i18n="slope.minSteepness"></span>`;
         this.container.appendChild(header);
 
         // Labels Row
@@ -69,7 +71,7 @@ export class SteepnessSlider {
 
             const mainLabel = document.createElement('div');
             mainLabel.className = 'slider-label-main';
-            mainLabel.textContent = step.label;
+            mainLabel.dataset.i18n = step.labelKey;
             mainLabel.dataset.value = step.value.toString();
 
             const subLabel = document.createElement('div');
@@ -92,6 +94,7 @@ export class SteepnessSlider {
 
         this.container.appendChild(trackContainer);
         this.container.appendChild(labelsContainer);
+        applyStaticTranslations(this.container);
     }
 
     private updateVisuals() {

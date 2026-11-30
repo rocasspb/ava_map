@@ -19,13 +19,6 @@ export const MODES = {
 
 export type VisualizationMode = typeof MODES[keyof typeof MODES];
 
-export const MODE_LABELS: Record<VisualizationMode, string> = {
-    [MODES.BULLETIN]: 'Bulletin',
-    [MODES.RISK]: 'Risk',
-    [MODES.CUSTOM]: 'Custom',
-    [MODES.CLEAN]: 'Clean',
-};
-
 // Steepness Mode
 export const STEEPNESS_THRESHOLDS = [
     { minSlope: 30, color: '#FFFF33', label: '> 30°' },
@@ -38,9 +31,9 @@ export const DEFAULT_CUSTOM_MIN_ELEV = 1500;
 export const DEFAULT_CUSTOM_MAX_ELEV = 9000;
 
 export const SLOPE_SLIDER_STEPS = [
-    { value: 30, label: 'Steep', subLabel: '≥30°', color: '#F1C40F' }, // Yellow
-    { value: 35, label: 'Very', subLabel: '≥35°', color: '#E67E22' }, // Orange
-    { value: 40, label: 'Extr.', subLabel: '≥40°', color: '#E74C3C' }  // Red
+    { value: 30, labelKey: 'slope.steep' as const, subLabel: '≥30°', color: '#F1C40F' }, // Yellow
+    { value: 35, labelKey: 'slope.very' as const, subLabel: '≥35°', color: '#E67E22' }, // Orange
+    { value: 40, labelKey: 'slope.extreme' as const, subLabel: '≥40°', color: '#E74C3C' }  // Red
 ];
 export const DEFAULT_CUSTOM_MIN_SLOPE = SLOPE_SLIDER_STEPS[0].value;
 
