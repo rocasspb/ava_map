@@ -18,7 +18,7 @@ export class CanvasRenderer {
         this.terrainProvider = terrainProvider;
     }
 
-    async draw(rules: GenerationRule[]): Promise<{ coordinates: [[number, number], [number, number], [number, number], [number, number]] } | null> {
+    async draw(rules: GenerationRule[], signal?: AbortSignal): Promise<{ coordinates: [[number, number], [number, number], [number, number], [number, number]] } | null> {
         if (!this.map || !this.canvas) return null;
 
         const bounds = this.map.getBounds();
@@ -30,12 +30,16 @@ export class CanvasRenderer {
         try {
             await this.terrainProvider.fetchTiles(
                 { west, south, east, north },
-                this.map.getZoom()
+                this.map.getZoom(),
+                signal
             );
         } catch (e) {
             console.error("Failed to fetch terrain tiles", e);
             return null;
         }
+
+        // Cancelled (e.g. the map started moving) while tiles were loading: skip the costly Wasm pass
+        if (signal?.aborted) return null;
 
         const raster = await RasterBridge.generateRaster(
             rules,
@@ -43,7 +47,8 @@ export class CanvasRenderer {
             (lng, lat) => this.terrainProvider.getElevation(lng, lat)
         );
 
-        if (!raster) return null;
+        // Stale result: leave the shared canvas untouched
+        if (!raster || signal?.aborted) return null;
 
         const { width, height, pixels } = raster;
 

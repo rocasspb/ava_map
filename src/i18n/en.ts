@@ -74,6 +74,13 @@ export const en = {
     'frequency.few': 'Few',
     'frequency.some': 'Some',
     'frequency.many': 'Many',
+
+    'search.placeholder': 'Search places',
+    'search.label': 'Search places by name',
+    'search.clear': 'Clear search',
+    'search.loading': 'Searching…',
+    'search.empty': 'No places found',
+    'search.error': 'Search failed. Please try again.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

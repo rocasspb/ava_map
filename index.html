@@ -65,6 +65,16 @@
 
       </div>
     </div>
+    <div id="place-search" class="place-search">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input type="search" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list"
+        aria-controls="place-search-results" data-i18n-attr="placeholder:search.placeholder,aria-label:search.label" />
+      <button type="button" class="search-clear hidden" data-i18n-attr="aria-label:search.clear" aria-label="Clear">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      <div class="search-status hidden" role="status"></div>
+      <ul id="place-search-results" class="search-results hidden" role="listbox"></ul>
+    </div>
     <div id="language-menu" class="language-menu hidden" role="menu">
       <button type="button" role="menuitemradio" data-lang-pref="system" data-i18n="language.system">System</button>
       <button type="button" role="menuitemradio" data-lang-pref="en" data-i18n="language.en">English</button>
