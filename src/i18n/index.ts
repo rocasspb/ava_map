@@ -96,8 +96,10 @@ export function applyStaticTranslations(root: ParentNode = document): void {
         el.textContent = t(el.dataset.i18n as TranslationKey);
     });
     root.querySelectorAll<HTMLElement>('[data-i18n-attr]').forEach(el => {
-        const [attr, key] = (el.dataset.i18nAttr ?? '').split(':');
-        if (attr && key) el.setAttribute(attr, t(key as TranslationKey));
+        (el.dataset.i18nAttr ?? '').split(',').forEach(pair => {
+            const [attr, key] = pair.trim().split(':');
+            if (attr && key) el.setAttribute(attr, t(key as TranslationKey));
+        });
     });
 }
 

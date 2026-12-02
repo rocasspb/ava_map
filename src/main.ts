@@ -7,7 +7,9 @@ import { ElevationSlider } from './components/ElevationSlider';
 import { AnalyticsService } from './services/analytics';
 import matrixImg from './img/matrix.png';
 import { WasmLoader } from './services/WasmLoader';
-import { applyStaticTranslations, getPreference, isPreference, onLanguageChange, setPreference } from './i18n';
+import { SearchBox } from './components/SearchBox';
+import { searchPlaces } from './services/GeocodingService';
+import { applyStaticTranslations, getLanguage, getPreference, isPreference, onLanguageChange, setPreference } from './i18n';
 
 const initApp = async () => {
   AnalyticsService.initialize();
@@ -178,6 +180,29 @@ const initApp = async () => {
       controlsToggle.addEventListener('click', () => {
         controls.classList.remove('open');
       });
+    }
+
+    // Place search (predictive)
+    const searchRoot = document.getElementById('place-search');
+    if (searchRoot) {
+      new SearchBox(
+        searchRoot,
+        (query, signal) => {
+          const c = mapComponent.getMap()?.getCenter();
+          return searchPlaces(query, {
+            proximity: c ? [c.lng, c.lat] : undefined,
+            language: getLanguage(),
+            signal,
+          });
+        },
+        (p) => {
+          const m = mapComponent.getMap();
+          if (!m) return;
+          if (p.bbox) m.fitBounds(p.bbox, { padding: 40, maxZoom: 14 });
+          else m.flyTo({ center: [p.lng, p.lat], zoom: 12 });
+          AnalyticsService.trackEvent('search_place');
+        }
+      );
     }
 
     // 3D/2D Toggle

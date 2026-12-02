@@ -14,7 +14,8 @@ export class TerrainProvider {
      */
     async fetchTiles(
         bbox: { west: number, south: number, east: number, north: number },
-        mapZoom: number
+        mapZoom: number,
+        signal?: AbortSignal
     ): Promise<void> {
         const zoom = Math.floor(mapZoom);
         this.currentTileZoom = Math.min(zoom + 2, 12);
@@ -32,11 +33,11 @@ export class TerrainProvider {
         await Promise.all(tilesToFetch.map(async ({ x, y }) => {
             const key = `${this.currentTileZoom}/${x}/${y}`;
 
-            if (this.tileCache.has(key)) return;
+            if (this.tileCache.has(key) || signal?.aborted) return;
 
             const url = this.getTileUrl(x, y, this.currentTileZoom, this.apiKey);
             try {
-                const response = await fetch(url);
+                const response = await fetch(url, { signal });
                 if (!response.ok) throw new Error(`Failed to fetch tile ${url}`);
                 const blob = await response.blob();
                 const imgBitmap = await createImageBitmap(blob);
@@ -50,6 +51,7 @@ export class TerrainProvider {
                     this.tileCache.set(key, tileData);
                 }
             } catch (e) {
+                if (signal?.aborted) return; // cancelled: not a failure, retried on the next render
                 console.warn(`Error loading tile ${key}:`, e);
                 this.tileCache.set(key, null);
             }

@@ -65,4 +65,38 @@ describe('CanvasRenderer', () => {
         expect(result).not.toBeNull();
         expect(result?.coordinates).toBeDefined();
     });
+
+    it('passes the abort signal to tile fetching', async () => {
+        (RasterBridge.generateRaster as any).mockResolvedValue({ width: 1, height: 1, pixels: new Int32Array(1) });
+        const ac = new AbortController();
+
+        await renderer.draw([], ac.signal);
+
+        expect(mockTerrainProvider.fetchTiles).toHaveBeenCalledWith(expect.anything(), 10, ac.signal);
+    });
+
+    it('skips the Wasm pass when cancelled while tiles are loading', async () => {
+        (RasterBridge.generateRaster as any).mockClear();
+        const ac = new AbortController();
+        mockTerrainProvider.fetchTiles.mockImplementation(async () => { ac.abort(); });
+
+        const result = await renderer.draw([], ac.signal);
+
+        expect(result).toBeNull();
+        expect(RasterBridge.generateRaster).not.toHaveBeenCalled();
+    });
+
+    it('leaves the canvas untouched when cancelled during the raster pass', async () => {
+        const ac = new AbortController();
+        (RasterBridge.generateRaster as any).mockImplementation(async () => {
+            ac.abort();
+            return { width: 100, height: 100, pixels: new Int32Array(100 * 100) };
+        });
+
+        const result = await renderer.draw([], ac.signal);
+
+        expect(result).toBeNull();
+        expect(mockCanvas.width).toBe(0);
+        expect(mockCanvas.getContext).not.toHaveBeenCalled();
+    });
 });

@@ -72,4 +72,11 @@ export const de: Record<TranslationKey, string> = {
     'frequency.few': 'Wenige',
     'frequency.some': 'Einige',
     'frequency.many': 'Viele',
+
+    'search.placeholder': 'Orte suchen',
+    'search.label': 'Orte nach Namen suchen',
+    'search.clear': 'Suche löschen',
+    'search.loading': 'Suche läuft…',
+    'search.empty': 'Keine Orte gefunden',
+    'search.error': 'Suche fehlgeschlagen. Bitte erneut versuchen.',
 };

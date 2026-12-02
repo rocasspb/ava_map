@@ -11,6 +11,7 @@ import { MapPopup } from './MapPopup';
 import { TerrainProvider } from '../services/TerrainProvider';
 import { MapClickHandler } from './MapClickHandler';
 import { CanvasRenderer } from './CanvasRenderer';
+import { RenderScheduler } from './RenderScheduler';
 
 export class MapComponent {
     private map: maptiler.Map | null = null;
@@ -32,7 +33,7 @@ export class MapComponent {
     private customMax: number = config.DEFAULT_CUSTOM_MAX_ELEV;
     private customAspects: string[] = [];
     private customMinSlope: number = config.DEFAULT_CUSTOM_MIN_SLOPE;
-    private isGenerating: boolean = false;
+    private renderScheduler: RenderScheduler;
     private fetchRequestId = 0;
 
     public getMode(): config.VisualizationMode {
@@ -46,6 +47,7 @@ export class MapComponent {
             this.resolveMapLoaded = resolve;
         });
         this.popup = new MapPopup();
+        this.renderScheduler = new RenderScheduler((signal) => this.renderCurrent(signal));
         this.terrainProvider = new TerrainProvider(maptiler.config.apiKey);
     }
 
@@ -70,10 +72,10 @@ export class MapComponent {
             console.log('Map loaded');
             this.setupMapLayers();
 
-            // Add moveend listener for dynamic updates
-            this.map!.on('moveend', () => {
-                this.refreshPoints();
-            });
+            // Recalculate the overlay once per movement, for the final view: a move (incl. flyTo)
+            // cancels any render in flight and the recalculation runs after it has settled.
+            this.map!.on('movestart', () => this.renderScheduler.moveStart());
+            this.map!.on('moveend', () => this.renderScheduler.moveEnd());
 
             // Add click listener for raster interaction
             this.map!.on('click', (e) => this.clickHandler?.handleClick(e));
@@ -171,20 +173,19 @@ export class MapComponent {
         await this.updateVisualization();
     }
 
-    private async refreshPoints() {
-        if (this.isGenerating) return;
-        await this.updateVisualization();
+    updateVisualization(): Promise<void> {
+        return this.renderScheduler.request();
     }
 
-    async updateVisualization() {
+    private async renderCurrent(signal: AbortSignal) {
         if (this.currentMode === config.MODES.CLEAN) {
             this.clearLayers();
         } else if (this.currentMode === config.MODES.CUSTOM) {
-            await this.renderCustomElevation(this.customMin, this.customMax, this.customAspects, this.customMinSlope);
+            await this.renderCustomElevation(this.customMin, this.customMax, this.customAspects, this.customMinSlope, signal);
         } else if (this.currentMode === config.MODES.RISK && this.lastAvalancheData && this.lastRegionsGeoJSON) {
-            await this.renderAvalancheData();
+            await this.renderAvalancheData(false, signal);
         } else if (this.lastAvalancheData && this.lastRegionsGeoJSON) {
-            await this.renderAvalancheData(true);
+            await this.renderAvalancheData(true, signal);
         }
     }
 
@@ -204,30 +205,27 @@ export class MapComponent {
         }
     }
 
-    async renderAvalancheData(bulletin: boolean = false) {
+    private async renderAvalancheData(bulletin: boolean, signal: AbortSignal) {
         await this.mapLoaded;
-        if (!this.map || !this.lastAvalancheData || !this.canvasRenderer) return;
-
-        this.isGenerating = true;
+        if (!this.map || !this.lastAvalancheData || !this.canvasRenderer || signal.aborted) return;
 
         const mode = bulletin ? config.MODES.BULLETIN : config.MODES.RISK;
         const rules = createGenerationRules(this.lastAvalancheData, this.lastRegionsGeoJSON, mode);
 
-        const rasterData = await this.canvasRenderer.draw(rules);
+        const rasterData = await this.canvasRenderer.draw(rules, signal);
+        if (signal.aborted) return;
         if (rasterData) {
             this.updateRasterSource(rasterData);
             this.addRasterLayer();
         }
 
         this.addOutlineLayer(this.lastRegionsGeoJSON);
-        this.isGenerating = false;
     }
 
-    async renderCustomElevation(min: number, max: number, aspects: string[], minSlope: number = 0) {
+    private async renderCustomElevation(min: number, max: number, aspects: string[], minSlope: number, signal: AbortSignal) {
         await this.mapLoaded;
-        if (!this.map || !this.canvasRenderer) return;
+        if (!this.map || !this.canvasRenderer || signal.aborted) return;
 
-        this.isGenerating = true;
         this.customMin = min;
         this.customMax = max;
         this.customAspects = aspects;
@@ -237,7 +235,8 @@ export class MapComponent {
             min, max, aspects, minSlope
         });
 
-        const rasterData = await this.canvasRenderer.draw(rules);
+        const rasterData = await this.canvasRenderer.draw(rules, signal);
+        if (signal.aborted) return;
         if (rasterData) {
             this.updateRasterSource(rasterData);
             this.addRasterLayer();
@@ -249,7 +248,6 @@ export class MapComponent {
         if (this.map.getSource('regions-outline-source')) {
             this.map.removeSource('regions-outline-source');
         }
-        this.isGenerating = false;
     }
 
     private updateRasterSource(data: { coordinates: [[number, number], [number, number], [number, number], [number, number]] }) {
